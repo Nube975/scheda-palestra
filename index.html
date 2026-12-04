@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scheda Palestra · Routine settimanale</title>
+  <meta name="description" content="Scheda palestra interattiva: serie, ripetizioni, recuperi e progressi settimanali. Funziona online e offline.">
+  <meta name="theme-color" content="#0a0d11">
+  <meta name="color-scheme" content="dark light">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem("scheda-palestra-v1"));
+      if (savedTheme && savedTheme.settings && savedTheme.settings.theme === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch (error) { /* prima apertura o storage non disponibile */ }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Salta al contenuto</a>
+
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#main" aria-label="Scheda Palestra — torna su">
+        <span class="brand-mark">
+          <svg class="icon" aria-hidden="true"><use href="#i-dumbbell"></use></svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">Scheda Palestra</span>
+          <span class="brand-sub">La tua routine settimanale</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="week-widget" id="weekWidget" title="Progresso settimanale" aria-label="Progresso settimanale">
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="ring-bg" cx="24" cy="24" r="20"></circle>
+            <circle class="ring-fg" id="weekRing" cx="24" cy="24" r="20"></circle>
+          </svg>
+          <span class="week-pct" id="weekPct">0%</span>
+        </div>
+
+        <span class="net-pill" id="netPill" title="Stato della connessione">
+          <span class="net-dot" aria-hidden="true"></span>
+          <span id="netText">Online</span>
+        </span>
+
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Disattiva suoni" aria-pressed="true" title="Suoni">
+          <svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg>
+        </button>
+
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Passa al tema chiaro" title="Tema">
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>
+        </button>
+
+        <div class="menu-wrap">
+          <button class="icon-btn" id="menuBtn" type="button" aria-label="Apri menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Menu">
+            <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg>
+          </button>
+          <div class="menu" id="menu" hidden>
+            <button class="menu-item" id="exportBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+              Esporta dati
+            </button>
+            <button class="menu-item" id="importBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+              Importa dati
+            </button>
+            <button class="menu-item" id="printBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-printer"></use></svg>
+              Stampa scheda
+            </button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" id="autoTimerBtn" type="button" role="menuitemcheckbox" aria-checked="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+              Timer automatico
+              <span class="menu-check" id="autoTimerCheck" aria-hidden="true">
+                <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+              </span>
+            </button>
+            <button class="menu-item" id="installBtn" type="button" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-install"></use></svg>
+              Installa app
+            </button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item danger" id="resetWeekBtn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+              Azzera settimana
+            </button>
+            <p class="menu-note">I dati restano salvati solo su questo dispositivo. Esporta un backup per non perderli.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="week-overview" aria-label="Panoramica settimanale">
+      <div class="week-meta">
+        <div class="today-copy">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="todayLabel">Oggi</span>
+        </div>
+        <div class="week-numbers">
+          <span><b id="setsDone">0</b> / <span id="setsTotal">0</span> serie</span>
+          <span class="week-numbers-sep" aria-hidden="true"></span>
+          <span><b id="daysDone">0</b> / 7 giorni</span>
+        </div>
+      </div>
+      <div class="week-tabs" id="weekTabs" role="tablist" aria-label="Giorni della settimana"></div>
+    </section>
+
+    <section id="dayPanel" aria-live="polite"></section>
+
+    <section class="tips-grid" aria-labelledby="tipsTitle">
+      <h2 class="sr-only" id="tipsTitle">Consigli pratici</h2>
+      <article class="tip-card">
+        <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-weight"></use></svg></span>
+        <h3>Il carico giusto</h3>
+        <p>Scegli un peso che ti permetta di completare tutte le ripetizioni con tecnica pulita, sentendo di poterne fare ancora 2 o 3.</p>
+      </article>
+      <article class="tip-card">
+        <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-trend"></use></svg></span>
+        <h3>Progredisci piano</h3>
+        <p>Nelle prime 2–3 settimane impara i movimenti. Quando le 12 ripetizioni diventano facili, aumenta leggermente il carico.</p>
+      </article>
+      <article class="tip-card">
+        <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-wind"></use></svg></span>
+        <h3>Defaticamento</h3>
+        <p>Chiudi ogni sessione con 5 minuti di stretching leggero per i muscoli allenati. Il recupero è parte dell'allenamento.</p>
+      </article>
+    </section>
+
+    <footer class="site-foot">
+      <span><b>Scheda Palestra</b> · 5 allenamenti + 2 giorni di recupero</span>
+      <span>Funziona offline · salvataggio locale automatico</span>
+    </footer>
+  </main>
+
+  <div id="printView" aria-hidden="true"></div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <aside class="timer-dock" id="timerDock" hidden aria-label="Timer di recupero">
+    <div class="timer-visual">
+      <svg viewBox="0 0 48 48" class="timer-ring-svg" aria-hidden="true">
+        <circle class="timer-ring-bg" cx="24" cy="24" r="20"></circle>
+        <circle class="timer-ring-fg" id="timerRing" cx="24" cy="24" r="20"></circle>
+      </svg>
+      <span class="timer-visual-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+    </div>
+    <div class="timer-copy">
+      <span class="timer-kicker" id="timerKicker">Recupero</span>
+      <span class="timer-label" id="timerLabel">—</span>
+    </div>
+    <div class="timer-time" id="timerTime">00:00</div>
+    <div class="timer-actions">
+      <button class="timer-btn" id="timerMinus" type="button" aria-label="Riduci di 15 secondi" title="−15 secondi">−15</button>
+      <button class="timer-btn timer-main" id="timerToggle" type="button" aria-label="Metti in pausa" title="Pausa">
+        <svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>
+      </button>
+      <button class="timer-btn" id="timerPlus" type="button" aria-label="Aumenta di 15 secondi" title="+15 secondi">+15</button>
+      <button class="timer-btn timer-close" id="timerClose" type="button" aria-label="Chiudi timer" title="Chiudi">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+  </aside>
+
+  <dialog class="modal" id="confirmDialog">
+    <form method="dialog" class="modal-card">
+      <span class="modal-icon" id="confirmIcon">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+      </span>
+      <h2 id="confirmTitle">Confermi?</h2>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel" type="submit">Annulla</button>
+        <button class="btn danger" id="confirmOk" value="confirm" type="submit">Conferma</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal media-modal" id="mediaDialog" aria-labelledby="mediaTitle">
+    <div class="media-card">
+      <header class="media-head">
+        <div class="media-heading">
+          <span class="media-kicker" id="mediaKicker">Esecuzione</span>
+          <h2 id="mediaTitle">Esercizio</h2>
+          <p id="mediaSub"></p>
+        </div>
+        <button class="icon-btn media-close" id="mediaClose" type="button" aria-label="Chiudi dimostrazione" title="Chiudi">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <div class="media-stage" id="mediaStage">
+        <div class="media-frames" id="mediaFrames" aria-hidden="true"></div>
+        <div class="media-video-wrap" id="mediaVideoWrap" hidden>
+          <video id="mediaVideo" class="media-video" controls playsinline preload="none"></video>
+        </div>
+        <div class="media-empty" id="mediaEmpty" hidden></div>
+        <button class="media-toggle" id="mediaToggle" type="button" aria-label="Metti in pausa l'animazione" title="Pausa">
+          <svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>
+        </button>
+        <span class="media-badge" id="mediaBadge">2 fasi</span>
+      </div>
+
+      <div class="media-tabs" role="tablist" aria-label="Tipo di dimostrazione">
+        <button class="media-tab is-active" id="mediaTabImages" type="button" role="tab" aria-selected="true" data-media-tab="images">
+          <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+          Immagini
+        </button>
+        <button class="media-tab" id="mediaTabVideo" type="button" role="tab" aria-selected="false" data-media-tab="video">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+          Video
+          <span class="media-online-tag">online</span>
+        </button>
+        <span class="media-credit" id="mediaCredit"></span>
+      </div>
+
+      <div class="media-info">
+        <div class="media-tags" id="mediaTags"></div>
+        <p class="media-tip" id="mediaTip"></p>
+        <div class="media-links">
+          <a class="btn ghost media-link" id="mediaSource" href="#" target="_blank" rel="noopener noreferrer">Fonte e licenza</a>
+          <a class="btn ghost media-link" id="mediaSearch" href="#" target="_blank" rel="noopener noreferrer">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+            Cerca altri video
+          </a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-dumbbell" viewBox="0 0 24 24">
+      <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 7.5v5l3 1.8"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 13 4 4L19 7"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+    </symbol>
+    <symbol id="i-volume-off" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+      <path d="M16 9.5l5 5M21 9.5l-5 5"/>
+    </symbol>
+    <symbol id="i-more" viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>
+    </symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24">
+      <path d="M6 9V3h12v6"/>
+      <rect x="4" y="9" width="16" height="8" rx="2"/>
+      <path d="M7 17h10v4H7z"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>
+    </symbol>
+    <symbol id="i-install" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="18" height="18" rx="4"/>
+      <path d="M12 7v7M9 11l3 3 3-3M8 17h8"/>
+    </symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24">
+      <path d="M12 22c4 0 7-3 7-7 0-4-3-7-4-10-2 1.5-3 3.5-3 5.5 0 0-1.5-1.5-1.5-3.5C8 9 5 12 5 15c0 4 3 7 7 7Z"/>
+      <path d="M12 22c-2 0-3.5-1.5-3.5-3.5S10 15 12 13c2 2 3.5 3.5 3.5 5.5S14 22 12 22Z"/>
+    </symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24">
+      <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/>
+    </symbol>
+    <symbol id="i-music" viewBox="0 0 24 24">
+      <path d="M9 18V5l11-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="17" cy="16" r="3"/>
+    </symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24">
+      <circle cx="5.5" cy="17.5" r="3.5"/>
+      <circle cx="18.5" cy="17.5" r="3.5"/>
+      <path d="M5.5 17.5 10 9h5l3.5 8.5M8 9h4M11 9l-1 8.5M15 9h-2"/>
+    </symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24">
+      <path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>
+    </symbol>
+    <symbol id="i-lotus" viewBox="0 0 24 24">
+      <path d="M12 21c-4 0-7-3-7-7 0-4 3-7 7-11 4 4 7 7 7 11 0 4-3 7-7 7Z"/>
+      <path d="M12 21c-2 0-4-2-4-4 0-2 2-4 4-6 2 2 4 4 4 6 0 2-2 4-4 4Z"/>
+    </symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24">
+      <path d="M3 12h4l2-6 4 12 2-6h6"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M16 3v4M8 3v4M3 11h18"/>
+    </symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24">
+      <path d="M6 7h12l2 5-2 5H6l-2-5 2-5Z"/>
+      <path d="M12 7V4M9 4h6M9 17v3M9 20h6"/>
+    </symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24">
+      <path d="m3 17 6-6 4 4 8-8"/>
+      <path d="M15 7h6v6"/>
+    </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="3"/>
+      <circle cx="8.5" cy="9.5" r="1.8"/>
+      <path d="m4 17 5-5 4 4 3-3 4 4"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <path d="M8 5v14M16 5v14" stroke-width="3"/>
+    </symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+      <path d="M3 3v5h5"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5M12 8h.01"/>
+    </symbol>
+  </svg>
+
+  <script src="./data.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
